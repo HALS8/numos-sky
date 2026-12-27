@@ -17,6 +17,14 @@
 
 NUMOS_SETTING(float, sunSize, 0.545f, "rtx.atmosphere.sunSize", NUMOS_NO_MIN, NUMOS_NO_MAX, 0,
   "The angular diameter of the sun's disc, in degrees. 0.545 is close to the real sun. The sun's shadow softness follows it unless Sun Shadow Softness is set.")
+NUMOS_SETTING(Vector3, sunDiscColor, Vector3(0.0f, 0.0f, 0.0f), "rtx.atmosphere.sunDiscColor", 0.0f, NUMOS_NO_MAX, 0,
+  "The radiance of the middle of the sun's visible disc, for a game with a painted sun. Only the disc changes, not the light the sun gives. The disc darkens and warms toward its edge. 0, 0, 0 (default) draws the real sun's disc, which is thousands of times brighter than the sky.")
+NUMOS_SETTING(Vector3, sunGlowColor, Vector3(0.0f, 0.0f, 0.0f), "rtx.atmosphere.sunGlowColor", 0.0f, NUMOS_NO_MAX, 0,
+  "The radiance of a painted glow around the sun, a sixth of the way out from its disc. Nearer the disc it is several times brighter. It turns red about a quarter of the way out and fades to nothing at Sun Glow Size. Clouds cover it. 0, 0, 0 (default) turns it off.")
+NUMOS_SETTING(float, sunGlowSize, 40.0f, "rtx.atmosphere.sunGlowSize", 0.0f, 90.0f, 0,
+  "The angular diameter of the painted glow around the sun, in degrees.")
+NUMOS_SETTING(float, sunRays, 0.0f, "rtx.atmosphere.sunRays", 0.0f, 10.0f, 0,
+  "The strength of rays that spread through the painted glow around the sun. 0 (default) turns them off.")
 NUMOS_SETTING(bool, aerialPerspective, true, "rtx.atmosphere.aerialPerspective", NUMOS_NO_MIN, NUMOS_NO_MAX, 0,
   "Draws the air between the camera and every surface: haze, fog, sun shafts and the glow around lamps. Near the camera it uses a scene-shadowed froxel grid, and beyond that an unshadowed far-field table. This is the strongest distance cue in an outdoor scene. With fog and local lights on, it can replace the renderer's own volumetric fog.")
 NUMOS_SETTING(float, aerialPerspectiveScale, 0.0f, "rtx.atmosphere.aerialPerspectiveScale", NUMOS_NO_MIN, NUMOS_NO_MAX, NUMOS_SETTING_NO_SAVE,

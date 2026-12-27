@@ -492,6 +492,12 @@ struct AtmosphereArgs {
   float hazeNearFadeKm;              // the fog and haze fade in from nothing at the camera to full here; 0: off (hazeNearFade)
   uint  padHaze7;
 
+  // A painted sun (atmosphere_sky.slangh, evalSkyDisksYUp). Radiances x radianceScale; 0 = none.
+  vec3  sunDiscColor;                // the middle of the disc's face, in place of the sun's own light
+  float sunGlowRadius;               // where the glow round the disc ends (radians)
+  vec3  sunGlowColor;                // the glow a sixth of the way out from the disc
+  float sunRays;                     // strength of the rays in the glow; 0 = none
+
 };
 
 NUMOS_SHARED_END

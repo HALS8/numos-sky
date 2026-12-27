@@ -154,6 +154,11 @@ namespace {
     // quantized, by the sky-view key when the starlight is baked).
     args.skyPixelAngle               = 0.0f;
     args.starScintillation           = 0.0f;
+    // The painted sun is drawn per ray, so no bake holds it.
+    args.sunDiscColor                = vec3(0.0f, 0.0f, 0.0f);
+    args.sunGlowColor                = vec3(0.0f, 0.0f, 0.0f);
+    args.sunGlowRadius               = 0.0f;
+    args.sunRays                     = 0.0f;
     // The debug view words sit outside the aerial perspective block; two move with the pre-exposure.
     args.apDebugNitsPerUnit          = 0.0f;
     args.apDebugView                 = 0u;
@@ -1017,6 +1022,10 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   // sunSize is the disk's diameter in degrees.
   float sunSizeRad = m_settings.sunSize * kDegreesToRadians;
   args.sunAngularRadius = sunSizeRad * 0.5f;
+  args.sunDiscColor = m_settings.sunDiscColor;
+  args.sunGlowColor = m_settings.sunGlowColor;
+  args.sunGlowRadius = m_settings.sunGlowSize * kDegreesToRadians * 0.5f;
+  args.sunRays = m_settings.sunRays;
 
   float ozoneDensity = m_settings.ozoneDensity;
   args.ozoneAbsorption = m_settings.ozoneAbsorption * ozoneDensity;
@@ -1580,6 +1589,8 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   args.nightGlowInScatter = gains.stars == gains.night ? args.nightGlowInScatter * gains.night
     : (args.nightGlowInScatter - starInScatter) * gains.night + starInScatter * gains.stars;
   args.sunIlluminance = args.sunIlluminance * m_radianceScale;
+  args.sunDiscColor = args.sunDiscColor * m_radianceScale;
+  args.sunGlowColor = args.sunGlowColor * m_radianceScale;
   args.nightSkyIlluminance = args.nightSkyIlluminance * m_radianceScale;
   for (uint32_t i = 0; i < MAX_MOONS; ++i) {
     args.moons[i].illuminance = args.moons[i].illuminance * (m_radianceScale * gains.moonlight);

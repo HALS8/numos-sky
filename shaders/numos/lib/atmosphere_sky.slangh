@@ -162,6 +162,43 @@ vec3 evalMoonDisk(vec3 viewDir, uint moonIdx, AtmosphereArgs args, vec3 sunDirYU
 static const uint NUMOS_SKY_DISKS_NONE = 0u;
 static const uint NUMOS_SKY_DISKS_ALL = 1u;
 
+// The glow of a painted sun, relative to that a sixth of the way out, where `outward` runs from 0 at the
+// disc's edge to 1 where the glow ends. It blazes like the disc at first; then green and blue fall away
+// before red, which leaves a red ring at about a quarter; the rest is a faint pale halo.
+vec3 paintedSunGlow(float outward) {
+  static const uint kSteps = 18u;
+  static const vec3 kGlow[kSteps + 1u] = {
+    vec3(6.687f, 7.315f, 11.767f), vec3(5.500f, 5.800f, 2.330f), vec3(2.151f, 2.845f, 1.583f),
+    vec3(1.000f, 1.000f, 1.000f), vec3(0.641f, 0.358f, 0.494f), vec3(0.410f, 0.194f, 0.324f),
+    vec3(0.258f, 0.151f, 0.285f), vec3(0.168f, 0.119f, 0.243f), vec3(0.112f, 0.094f, 0.205f),
+    vec3(0.076f, 0.074f, 0.169f), vec3(0.052f, 0.055f, 0.128f), vec3(0.033f, 0.038f, 0.088f),
+    vec3(0.021f, 0.024f, 0.055f), vec3(0.014f, 0.014f, 0.035f), vec3(0.010f, 0.011f, 0.026f),
+    vec3(0.007f, 0.008f, 0.016f), vec3(0.005f, 0.006f, 0.013f), vec3(0.004f, 0.005f, 0.009f),
+    vec3(0.000f, 0.000f, 0.000f) };
+  const float at = saturate(outward) * float(kSteps);
+  const uint step = min(uint(at), kSteps - 1u);
+  return mix(kGlow[step], kGlow[step + 1u], at - float(step));
+}
+
+// The rays of a painted sun's glare toward viewDirYUp, relative to its glow as above. They stand still
+// round the sun: x is each ray's direction (radians, from the horizontal), y its brightness.
+float paintedSunRays(vec3 viewDirYUp, vec3 sunDirYUp, float outward) {
+  static const uint kRays = 11u;
+  static const vec2 kRay[kRays] = {
+    vec2(0.40f, 0.35f), vec2(0.75f, 1.00f), vec2(1.65f, 0.60f), vec2(2.32f, 0.65f), vec2(2.81f, 0.50f),
+    vec2(3.13f, 0.70f), vec2(3.86f, 0.85f), vec2(4.17f, 0.55f), vec2(4.80f, 1.00f), vec2(5.17f, 0.50f),
+    vec2(5.97f, 0.75f) };
+  const vec3 side = normalize(vec3(sunDirYUp.z, 0.0f, -sunDirYUp.x) + vec3(1e-4f, 0.0f, 0.0f));
+  const float angle = atan2(dot(viewDirYUp, cross(sunDirYUp, side)), dot(viewDirYUp, side));
+  float rays = 0.0f;
+  [unroll] for (uint i = 0u; i < kRays; ++i) {
+    const float apart = abs(angle - kRay[i].x + (angle < 0.0f ? 2.0f * kPi : 0.0f));
+    const float across = min(apart, 2.0f * kPi - apart) * (1.0f / 0.07f);
+    rays += kRay[i].y * exp(-across * across);
+  }
+  return 0.02f * rays * smoothstep(0.05f, 0.35f, outward) * (1.0f - smoothstep(0.6f, 1.0f, outward));
+}
+
 // The disks toward viewDirYUp (above the horizon) through the air in front of them
 // (viewTransmittance), without clouds; and how much of the stars behind them shows (starVisibility,
 // what the moon disks leave uncovered). Capped below fp16's range for hosts that store the sky in
@@ -181,14 +218,33 @@ vec3 evalSkyDisksYUp(vec3 viewDirYUp, AtmosphereArgs args, vec3 viewTransmittanc
   // The sky-view LUT cannot resolve a 0.5 degree disc, so it holds only the aureole around it.
   const float sunRadius = max(args.sunAngularRadius, 1e-4f);
   const float cosSun = dot(viewDirYUp, sunDirYUp);
+  // The lowest half degree of the sky lies beyond the last clouds, where a painted sun would show as a bright line.
+  const float paintedAboveHorizon = saturate((viewDirYUp.y - skyHorizonMu(args)) * 100.0f);
   const float rimWidth = max(args.skyPixelAngle, 0.02f * sin(sunRadius));
   if (cosSun > cos(sunRadius + rimWidth)) {
     const float angle = acos(clamp(cosSun, -1.0f, 1.0f));
     const float sunCoverage = saturate(0.5f + (sunRadius - angle) / rimWidth);
     const float r = saturate(angle / sunRadius);
-    const float limb = (1.0f - 0.6f * (1.0f - sqrt(max(1.0f - r * r, 0.0f)))) / (1.0f - 0.2f);
-    const float solidAngle = 2.0f * kPi * (1.0f - cos(sunRadius));
-    radiance += viewTransmittance * args.sunIlluminance * (limb * sunCoverage * starVisibility / solidAngle);
+    const float cosFace = sqrt(max(1.0f - r * r, 0.0f));
+    if (any(args.sunDiscColor > vec3(0.0f))) {
+      // The painted disc: its colour already holds the air's, and blue darkens most toward the edge.
+      const vec3 face = 1.0f - vec3(0.5f, 0.6f, 0.75f) * (1.0f - cosFace);
+      radiance += args.sunDiscColor * face * (sunCoverage * starVisibility * paintedAboveHorizon);
+    } else {
+      const float limb = (1.0f - 0.6f * (1.0f - cosFace)) / (1.0f - 0.2f);
+      const float solidAngle = 2.0f * kPi * (1.0f - cos(sunRadius));
+      radiance += viewTransmittance * args.sunIlluminance * (limb * sunCoverage * starVisibility / solidAngle);
+    }
+  }
+  if (args.sunGlowRadius > sunRadius && cosSun > cos(args.sunGlowRadius)) {
+    const float outside = acos(clamp(cosSun, -1.0f, 1.0f)) - sunRadius;
+    const float outward = outside / (args.sunGlowRadius - sunRadius);
+    vec3 glow = args.sunGlowColor * paintedSunGlow(outward);
+    if (args.sunRays > 0.0f) {
+      const float pale = max(args.sunGlowColor.r, max(args.sunGlowColor.g, args.sunGlowColor.b));
+      glow += pale * args.sunRays * paintedSunRays(viewDirYUp, sunDirYUp, outward);
+    }
+    radiance += glow * (starVisibility * paintedAboveHorizon);
   }
   return min(radiance, vec3(6.0e4f));
 }
