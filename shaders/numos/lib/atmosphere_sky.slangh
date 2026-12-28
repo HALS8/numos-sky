@@ -26,6 +26,9 @@
 // over the disk. Each band is scaled on the host so its near side averages 1 / kMoonAlbedoRange, so
 // the map moves light around without changing the total. The map is placed by the moon's axis and
 // prime meridian, which carry the real Moon's librations, and filtered to the pixel size.
+//
+// A painted moon (moons[i].discColor) shows a face of that colour instead, evenly bright up to a soft
+// terminator, whatever light it gives. Like a painted sun's, its colour already holds the air's.
 
 // Disk-integrated Lommel-Seeliger phase function, normalised to 1 at full moon.
 float lommelSeeligerPhase(float phaseAngle) {
@@ -62,7 +65,8 @@ vec4 moonMapBilinear(uint layer, vec2 uv, uint level, uint bandHeight0, out vec2
 vec3 evalMoonDisk(vec3 viewDir, uint moonIdx, AtmosphereArgs args, vec3 sunDirYUp, out float diskCoverage) {
   diskCoverage = 0.0f;
   const MoonParams m = args.moons[moonIdx];
-  if (m.enabled < 0.5f) {
+  // A disc dimmed to nothing leaves the stars behind it alone.
+  if (m.enabled < 0.5f || m.discGain < 1e-3f) {
     return vec3(0.0f);
   }
   const vec3 moonDir = normalize(m.direction);
@@ -130,6 +134,10 @@ vec3 evalMoonDisk(vec3 viewDir, uint moonIdx, AtmosphereArgs args, vec3 sunDirYU
 #endif
   const float mu = max(dot(normal, -moonDir), 1e-3f);
   const float mu0 = dot(normal, normalize(m.sunlightDirection));
+
+  if (any(m.discColor > vec3(0.0f))) {
+    return m.discColor * albedo * (smoothstep(0.0f, 0.2f, mu0) * m.discGain);
+  }
 
   // Sunlit: L = E x LS(mu0, mu) / (0.5 x Phi_LS(phase) x drawn solid angle), which integrates to E.
   const float solidAngle = 2.0f * kPi * (1.0f - cosRadius);
@@ -207,10 +215,13 @@ vec3 evalSkyDisksYUp(vec3 viewDirYUp, AtmosphereArgs args, vec3 viewTransmittanc
   vec3 radiance = vec3(0.0f);
   starVisibility = 1.0f;
   const vec3 sunDirYUp = normalize(args.sunDirection);
+  // The lowest half degree of the sky lies beyond the last clouds, where a painted disc would show as a bright line.
+  const float paintedAboveHorizon = saturate((viewDirYUp.y - skyHorizonMu(args)) * 100.0f);
   [unroll] for (uint i = 0u; i < MAX_MOONS; ++i) {
     float coverage = 0.0f;
     const vec3 moonRadiance = evalMoonDisk(viewDirYUp, i, args, sunDirYUp, coverage);
-    radiance += viewTransmittance * moonRadiance * coverage;
+    const bool painted = any(args.moons[i].discColor > vec3(0.0f));
+    radiance += (painted ? vec3(paintedAboveHorizon) : viewTransmittance) * moonRadiance * coverage;
     starVisibility *= 1.0f - coverage;
   }
   // The sun's disc: its illuminance spread over its solid angle, limb darkened (linear law, u = 0.6,
@@ -218,8 +229,6 @@ vec3 evalSkyDisksYUp(vec3 viewDirYUp, AtmosphereArgs args, vec3 viewTransmittanc
   // The sky-view LUT cannot resolve a 0.5 degree disc, so it holds only the aureole around it.
   const float sunRadius = max(args.sunAngularRadius, 1e-4f);
   const float cosSun = dot(viewDirYUp, sunDirYUp);
-  // The lowest half degree of the sky lies beyond the last clouds, where a painted sun would show as a bright line.
-  const float paintedAboveHorizon = saturate((viewDirYUp.y - skyHorizonMu(args)) * 100.0f);
   const float rimWidth = max(args.skyPixelAngle, 0.02f * sin(sunRadius));
   if (cosSun > cos(sunRadius + rimWidth)) {
     const float angle = acos(clamp(cosSun, -1.0f, 1.0f));

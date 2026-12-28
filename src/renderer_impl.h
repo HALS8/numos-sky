@@ -596,7 +596,7 @@ struct Renderer::Impl {
   int32_t  m_radianceScaleLog2          { 0 };
   float    m_radianceScale              { 1.0f };
   float    m_prevRadianceScale          { 1.0f };
-  double   m_animationSeconds = 0.0;  // sum of FrameInputs::deltaSeconds (star scintillation)
+  double   m_animationSeconds = 0.0;  // sum of FrameInputs::deltaSeconds x starScintillationSpeed
   float    m_lastCoverageMean = -1.0f;
   uint32_t m_coverageSteadyFrames = 0u;  // frames the cloud coverage has held still
 

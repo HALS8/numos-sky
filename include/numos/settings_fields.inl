@@ -315,8 +315,12 @@ NUMOS_SETTING(float, moonlightGainStops, 0.0f, "rtx.atmosphere.moonlightGainStop
   "Moonlight Gain, in stops, on top of Night Gain. 0 adds nothing. Brightens or dims everything the moons light: their light on the scene, the moonlit sky and clouds, and their discs. The stars are not changed. Lower it when a raised Night Gain makes the moonlight too strong next to the stars.\nLike Night Gain, it does nothing by day and fades in through twilight.")
 NUMOS_SETTING(float, moonDiscGainStops, 0.0f, "rtx.atmosphere.moonDiscGainStops", -16.0f, 16.0f, 0,
   "Moon Disc Gain, in stops, on top of Moonlight Gain. 0 adds nothing. Brightens or dims only the visible moon discs, not the light they give, so a blown-out moon can be tamed without darkening the moonlit scene.\nLike Night Gain, it does nothing by day and fades in through twilight.")
-NUMOS_SETTING(float, starScintillation, 1.0f, "rtx.atmosphere.starScintillation", 0.0f, 4.0f, 0,
+NUMOS_SETTING(float, starScintillation, 1.0f, "rtx.atmosphere.starScintillation", 0.0f, 8.0f, 0,
   "How strongly the stars twinkle, relative to a typical night (1). Stars near the horizon twinkle most and can flash colors, while high stars stay steady. 0 turns twinkling off.")
+NUMOS_SETTING(float, starScintillationSpeed, 1.0f, "rtx.atmosphere.starScintillationSpeed", 0.0f, 4.0f, 0,
+  "How fast the stars twinkle, relative to a real night (1), which is several flashes a second. Lower it for a slow shimmer, which also survives a temporal upscaler better.")
+NUMOS_SETTING(float, starSize, 0.0f, "rtx.atmosphere.starSize", 0.0f, 4.0f, 0,
+  "How wide the stars are drawn, in pixels of the final picture. 0 fits them to the size the scene is rendered at, before upscaling, so stars look wider under a performance upscaler. 1 is as sharp as the display allows, and a star keeps its total light at every size, so smaller stars have brighter points.")
 NUMOS_SETTING(float, directionalLightRadianceScale, 1.0f, "rtx.atmosphere.directionalLightRadianceScale", NUMOS_NO_MIN, NUMOS_NO_MAX, 0,
   "A multiplier on the brightness of the sun and moon lights the sky adds to the scene. Adjust it if sunlight and moonlight on surfaces read too bright or too dim overall.")
 NUMOS_SETTING(bool, realMoonEnabled, true, "rtx.atmosphere.realMoonEnabled", NUMOS_NO_MIN, NUMOS_NO_MAX, 0,
@@ -584,6 +588,12 @@ NUMOS_MOON_SETTING(float, rotation, 90.0f, "rotation", NUMOS_NO_MIN, NUMOS_NO_MA
   "The moon's compass direction (azimuth), in degrees. A game integration can set it every frame, which overrides the saved value.")
 NUMOS_MOON_SETTING(float, phase, -1.0f, "phase", -1.0f, 1.0f, 0,
   "The moon's phase as a point in its cycle: 0 new, 0.25 first quarter, 0.5 full and 0.75 last quarter. A negative value takes the phase from the moon's position relative to the sun, like the real moon. Set it for a game whose moon follows its own phase calendar. Its light, earthshine and lit side follow this phase. A game integration can set it every frame.")
+NUMOS_MOON_SETTING(Vector3, discColor, Vector3(0.0f, 0.0f, 0.0f), "discColor", 0.0f, NUMOS_NO_MAX, 0,
+  "The brightness and color of the moon's sunlit face, for a game that paints its moon. It replaces what the moon's own light would show, and the air does not redden it. The moon then lights the scene as a full moon whatever its phase, which shades only its face. Below 0.00001 its disc is not drawn, and 0 draws the moon by its light.")
+NUMOS_MOON_SETTING(int32_t, surface, -1, "surface", -1, int32_t(kMaxMoons) - 1, 0,
+  "Which game moon's surface map this moon wears, from 0 to 3. -1 is the map with its own number. A map that is not there shows the real Moon's surface.")
+NUMOS_MOON_SETTING(float, roll, -1.0f, "roll", -1.0f, 360.0f, 0,
+  "How far the moon's face is turned clockwise from upright, in degrees. A set phase then lights its right or left limb. A negative value turns its north to the ecliptic's pole, like the real moon's.")
 
 #undef NUMOS_SETTING
 #undef NUMOS_MOON_SETTING

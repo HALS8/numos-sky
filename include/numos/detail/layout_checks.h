@@ -197,7 +197,7 @@ static_assert(offsetof(AtmosphereArgs, apDebugRadianceScale) == 1428, "Atmospher
 static_assert(offsetof(AtmosphereArgs, apSkyHistoryWeightMin) == 1432, "AtmosphereArgs::apSkyHistoryWeightMin offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, apSkyFilterRadius) == 1436, "AtmosphereArgs::apSkyFilterRadius offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, nightSkyIlluminance) == 1440, "AtmosphereArgs::nightSkyIlluminance offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, padNightSky0) == 1452, "AtmosphereArgs::padNightSky0 offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, starSigma) == 1452, "AtmosphereArgs::starSigma offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, apLocalLightTileMaxCount) == 1456, "AtmosphereArgs::apLocalLightTileMaxCount offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, apUpsampleDepthTolerance) == 1460, "AtmosphereArgs::apUpsampleDepthTolerance offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, cloudTemporalInCloudMinFrames) == 1464, "AtmosphereArgs::cloudTemporalInCloudMinFrames offset differs from the shader");
@@ -286,7 +286,7 @@ static_assert(offsetof(MoonParams, illuminance) == 16, "MoonParams::illuminance 
 static_assert(offsetof(MoonParams, enabled) == 28, "MoonParams::enabled offset differs from the shader");
 static_assert(offsetof(MoonParams, northPole) == 32, "MoonParams::northPole offset differs from the shader");
 static_assert(offsetof(MoonParams, phaseAngle) == 44, "MoonParams::phaseAngle offset differs from the shader");
-static_assert(offsetof(MoonParams, albedoTint) == 48, "MoonParams::albedoTint offset differs from the shader");
+static_assert(offsetof(MoonParams, discColor) == 48, "MoonParams::discColor offset differs from the shader");
 static_assert(offsetof(MoonParams, earthshine) == 60, "MoonParams::earthshine offset differs from the shader");
 static_assert(offsetof(MoonParams, primeMeridian) == 64, "MoonParams::primeMeridian offset differs from the shader");
 static_assert(offsetof(MoonParams, textureLayer) == 76, "MoonParams::textureLayer offset differs from the shader");

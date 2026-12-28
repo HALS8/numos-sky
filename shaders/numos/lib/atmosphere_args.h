@@ -27,7 +27,7 @@ struct MoonParams {
   vec3 northPole;          // the moon's rotation axis in the same frame, orients its surface
   float phaseAngle;        // sun-moon-observer angle, radians: 0 = full, pi = new
 
-  vec3 albedoTint;         // relative to the Moon's albedo and colour (1 = the Moon)
+  vec3 discColor;          // radiance of a painted moon's sunlit face, x radianceScale; black = lit by its light
   float earthshine;        // the Earth's illuminance on the moon over the sun's (~1e-4 at new moon)
 
   vec3 primeMeridian;      // from the moon's centre through longitude 0 on its equator: with
@@ -90,14 +90,13 @@ struct AtmosphereArgs {
   uint starCellsPerFace;    // cube-map cells per face edge of the star catalogue (stars.bin)
   uint milkyWayWidth;       // the Milky Way background texture (milkyway.bin), texels
   uint milkyWayHeight;
-  float timeSeconds;        // wall-clock seconds, for the stars' scintillation
+  float timeSeconds;        // the stars' scintillation clock: seconds x starScintillationSpeed
 
   // The natural night-sky glow (night_sky.slangh evalNightSkyGlow), all 0 until the sky is dark
   // (nightSkyFlags bit 3). Radiances are physical x radianceScale.
   vec3 airglowEmission;     // airglow radiance per km of path through the ~90 km emission layer
 
-  float skyPixelAngle;      // angular size of a pixel at the screen centre (radians): a star is
-                            // drawn as a footprint at least this wide, so it never aliases
+  float skyPixelAngle;      // angular size of a render pixel at the screen centre (radians)
   float starScintillation;  // turbulence strength relative to a typical night (1)
   float airglowAltitudeKm;  // centre and full width of the airglow layer
   // Ground-fog clear zone (fogNearFadeMeters): the height fog and cloud layer 2 thin to nothing
@@ -392,7 +391,7 @@ struct AtmosphereArgs {
   // x radianceScale: the reference sun, the default sunIlluminance x sunIntensity, whatever the sun's
   // settings, so the night sky keeps its physical light.
   vec3 nightSkyIlluminance;
-  float padNightSky0;
+  float starSigma;          // standard deviation of a star's Gaussian footprint (radians)
 
   // Lights one screen tile's glow list may hold (rtx.atmosphere.aerialPerspectiveLocalLightTileMaxCount,
   // clamped to AERIAL_PERSPECTIVE_MAX_LIGHTS_PER_TILE by the cull pass).

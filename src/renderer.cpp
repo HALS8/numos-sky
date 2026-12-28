@@ -154,6 +154,7 @@ namespace {
     // quantized, by the sky-view key when the starlight is baked).
     args.skyPixelAngle               = 0.0f;
     args.starScintillation           = 0.0f;
+    args.starSigma                   = 0.0f;
     // The painted sun is drawn per ray, so no bake holds it.
     args.sunDiscColor                = vec3(0.0f, 0.0f, 0.0f);
     args.sunGlowColor                = vec3(0.0f, 0.0f, 0.0f);
@@ -228,7 +229,7 @@ namespace {
       m.illuminance = vec3(q(m.illuminance.x), q(m.illuminance.y), q(m.illuminance.z));
       m.northPole = vec3(0.0f, 0.0f, 0.0f);
       m.phaseAngle = 0.0f;
-      m.albedoTint = vec3(0.0f, 0.0f, 0.0f);
+      m.discColor = vec3(0.0f, 0.0f, 0.0f);
       m.earthshine = 0.0f;
       m.angularRadius = 0.0f;
       m.primeMeridian = vec3(0.0f, 0.0f, 0.0f);
@@ -494,12 +495,13 @@ void Renderer::Impl::updateCelestial() {
   // there is no real sun-earth-moon alignment, so no eclipse).
   const Vector3 lunar = celestial::lunarColour();
   auto light = [&](uint32_t slot, const Vector3& dir, const Vector3& geocentricDir, float distance,
-                   float drawnDiameterDeg, const Vector3& tint, const Vector3& pole, const Vector3& primeMeridian,
+                   float drawnDiameterDeg, const Vector3& tint, const Vector3& discColor, const Vector3& pole, const Vector3& primeMeridian,
                    int32_t textureLayer, const Vector3& sunlight, bool canEclipse) {
     MoonParams& m = m_moons[slot];
     const float phaseAngle = kPi - std::acos(std::min(std::max(dot(sunlight, dir), -1.0f), 1.0f));
     const float geocentricPhase = kPi - std::acos(std::min(std::max(dot(sunlight, geocentricDir), -1.0f), 1.0f));
-    const float phaseLaw = celestial::moonIlluminanceFraction(phaseAngle);
+    const bool painted = discColor.x > 0.0f || discColor.y > 0.0f || discColor.z > 0.0f;
+    const float phaseLaw = celestial::moonIlluminanceFraction(painted ? 0.0f : phaseAngle);
     const float sunVisible = canEclipse ? celestial::sunVisibleFromMoon(geocentricPhase, distance) : 1.0f;
     const float fraction = phaseLaw * sunVisible;
     m.direction = dir;
@@ -508,7 +510,7 @@ void Renderer::Impl::updateCelestial() {
     m.enabled = 1.0f;
     m.northPole = pole;
     m.phaseAngle = phaseAngle;
-    m.albedoTint = tint;
+    m.discColor = discColor;
     m.earthshine = fraction > 0.0f ? celestial::earthshineFraction(phaseAngle, distance) / fraction : 0.0f;
     m.primeMeridian = primeMeridian;
     m.textureLayer = textureLayer >= 0 && nightSkyMoonReady() ? float(textureLayer) : -1.0f;
@@ -531,7 +533,7 @@ void Renderer::Impl::updateCelestial() {
     Vector3 pole, primeMeridian;
     celestial::moonAxes(days, obliquity, pole, primeMeridian);
     light(count++, topocentric, geocentric, float(distance), m_settings.realMoonAngularDiameter,
-          Vector3(1.0f, 1.0f, 1.0f), m_celestialFrame.toLocal(pole), m_celestialFrame.toLocal(primeMeridian),
+          Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 0.0f, 0.0f), m_celestialFrame.toLocal(pole), m_celestialFrame.toLocal(primeMeridian),
           m_nightSky.moonLayers[0], sunDir, true);
   }
   // Local east (azimuth northOffset + 90): a game moon's set phase lights its western limb while
@@ -545,21 +547,29 @@ void Renderer::Impl::updateCelestial() {
     const float e = ms.elevation * kDegreesToRadians, a = ms.rotation * kDegreesToRadians;
     const Vector3 dir(std::cos(e) * std::sin(a), std::sin(e), std::cos(e) * std::cos(a));
     // A game moon shows the centre of its map (longitude and latitude 0) to the observer, its north
-    // toward the ecliptic pole's side of the sky.
+    // toward the ecliptic pole's side of the sky, or turned by its roll setting.
     const Vector3 primeMeridian = dir * -1.0f;
     Vector3 pole = m_eclipticPoleLocal - dir * dot(m_eclipticPoleLocal, dir);
     if (dot(pole, pole) < 1e-8f) {
       pole = Vector3(0.0f, 1.0f, 0.0f) - dir * dir.y;
     }
     pole = dot(pole, pole) > 1e-8f ? normalize(pole) : Vector3(0.0f, 0.0f, 1.0f);
+    Vector3 west = east * -1.0f;
+    if (ms.roll >= 0.0f) {
+      const float roll = ms.roll * kDegreesToRadians;
+      const Vector3 right(std::cos(a), 0.0f, -std::sin(a));  // as seen from below, the azimuth growing clockwise
+      const Vector3 up(-std::sin(e) * std::sin(a), std::cos(e), -std::sin(e) * std::cos(a));
+      pole = up * std::cos(roll) + right * std::sin(roll);
+      west = right * std::cos(roll) - up * std::sin(roll);
+    }
     // Its phase setting (0 new, 0.5 full) places the sun it sees at elongation 2 pi x phase from it,
-    // to the west of it while waxing; negative = the true sun.
+    // to the west of it (the right of a rolled face) while waxing; negative = the true sun.
     Vector3 sunlight = sunDir;
     bool canEclipse = true;
     if (ms.phase >= 0.0f) {
       const float p = ms.phase - std::floor(ms.phase);
       const float elongation = 2.0f * kPi * std::min(p, 1.0f - p);
-      const Vector3 side = p < 0.5f ? east * -1.0f : east;
+      const Vector3 side = p < 0.5f ? west : west * -1.0f;
       Vector3 t = side - dir * dot(side, dir);
       if (dot(t, t) < 1e-6f) {
         t = Vector3(0.0f, 1.0f, 0.0f) - dir * dir.y;
@@ -568,8 +578,9 @@ void Renderer::Impl::updateCelestial() {
       sunlight = normalize(dir * std::cos(elongation) + t * std::sin(elongation));
       canEclipse = false;
     }
-    light(count++, dir, dir, float(celestial::kMeanMoonDistanceEarthRadii), ms.angularDiameter, ms.color,
-          pole, primeMeridian, m_nightSky.moonLayers[1 + i], sunlight, canEclipse);
+    const uint32_t surface = ms.surface >= 0 ? std::min(uint32_t(ms.surface), kMaxMoons - 1u) : i;
+    light(count++, dir, dir, float(celestial::kMeanMoonDistanceEarthRadii), ms.angularDiameter, ms.color, ms.discColor,
+          pole, primeMeridian, m_nightSky.moonLayers[1 + surface], sunlight, canEclipse);
   }
 
   // Moons whose light the sky bake integrates: those not lost under the sun's sky. Daylight is ~1e6
@@ -669,6 +680,7 @@ namespace {
 
   // Must match kMoonAlbedoRange in atmosphere_sky.slangh and tools/build_nightsky_assets.py.
   constexpr float kMoonAlbedoRange = 3.5f;
+  constexpr float kLeastPaintedMoon = 1e-5f;  // of its colour, for its disc to be drawn
 
   // The moon atlas: every map resampled (bilinear) to one power-of-two 2:1 band, the first map's
   // size or below, stacked top to bottom. Each band's colour is scaled so its near side (longitude
@@ -1100,10 +1112,19 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
     const float tanHalfFovY = std::abs(m_inputs.projectionToView[5]);
     args.skyPixelAngle = m_inputs.renderHeight > 0u && tanHalfFovY > 0.0f
                        ? 2.0f * tanHalfFovY / float(m_inputs.renderHeight) : 1e-3f;
+    // A star's footprint: half a render pixel and at least ~1 arcmin of seeing, or as many output pixels as
+    // starSize asks for. Never wider than the cell margin the catalogue was binned with (0.35 deg = 3.5 sigma
+    // at 1.75 mrad).
+    const float outputPixelAngle = m_inputs.outputHeight > 0u && m_inputs.renderHeight > 0u
+                                 ? args.skyPixelAngle * float(m_inputs.renderHeight) / float(m_inputs.outputHeight)
+                                 : args.skyPixelAngle;
+    args.starSigma = m_settings.starSize > 0.0f
+                   ? std::clamp(0.5f * m_settings.starSize * outputPixelAngle, 1e-4f, 1.75e-3f)
+                   : std::clamp(0.5f * args.skyPixelAngle, 2.9e-4f, 1.75e-3f);
   }
 
-  // Animation clock for the stars' scintillation: the frames' own time (FrameInputs::deltaSeconds),
-  // so it pauses with the host and repeats run to run. Wrapped to keep float precision; the jump
+  // Animation clock for the stars' scintillation: the frames' own time (FrameInputs::deltaSeconds) x
+  // starScintillationSpeed, so it pauses with the host and repeats run to run. Wrapped to keep float precision; the jump
   // once every ~68 minutes is one frame of different twinkle.
   args.timeSeconds = float(std::fmod(m_animationSeconds, 4096.0));
   // Sample cap for the adaptive view march.
@@ -1594,7 +1615,11 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   args.nightSkyIlluminance = args.nightSkyIlluminance * m_radianceScale;
   for (uint32_t i = 0; i < MAX_MOONS; ++i) {
     args.moons[i].illuminance = args.moons[i].illuminance * (m_radianceScale * gains.moonlight);
-    args.moons[i].discGain = gains.moonDisc;
+    const vec3 face = args.moons[i].discColor;
+    const float brightest = std::max(face.x, std::max(face.y, face.z));
+    args.moons[i].discColor = face * m_radianceScale;
+    // A painted face is as bright as its colour says at any hour, and one all but black is not there.
+    args.moons[i].discGain = brightest <= 0.0f ? gains.moonDisc : brightest > kLeastPaintedMoon ? 1.0f : 0.0f;
   }
   args.lightningFlashIntensity *= m_radianceScale;
   args.apLocalLightIntensity *= m_radianceScale;  // the local-light gain; host injection is the host's own units
@@ -4938,7 +4963,7 @@ void Renderer::Impl::dispatchCloudPlacementMapBake(PassRecorder& rec) {
 }
 
 void Renderer::Impl::updateFrame(PassRecorder& rec, float deltaTimeSeconds) {
-  m_animationSeconds += std::max(double(deltaTimeSeconds), 0.0);
+  m_animationSeconds += std::max(double(deltaTimeSeconds) * double(m_settings.starScintillationSpeed), 0.0);
   // How long the cloud coverage has held still (nvdfCoverageStale).
   m_coverageSteadyFrames = m_settings.cloudCoverageMean == m_lastCoverageMean ? m_coverageSteadyFrames + 1u : 0u;
   m_lastCoverageMean = m_settings.cloudCoverageMean;

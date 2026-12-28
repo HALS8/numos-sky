@@ -142,8 +142,8 @@ float nightSkyAirMass(float mu) {
 }
 
 // The catalogue stars toward viewDirYUp (radiance, x 1/kNightSkyAssetScale of the sun), drawn as
-// Gaussian footprints at least a pixel wide (args.skyPixelAngle) - no star ever falls between pixels
-// or crawls as the view turns - plus a faint wide wing that makes bright stars look bigger, as any eye
+// Gaussian footprints (args.starSigma; by default at least a render pixel wide, so no star ever falls
+// between pixels or crawls as the view turns) plus a faint wide wing that makes bright stars look bigger, as any eye
 // or lens does. Both integrate to the star's illuminance. Scintillation: relative intensity
 // fluctuations sigma_I ~ 0.1 X^1.75 (Young 1967), with a per-star phase, and chromatic near the
 // horizon where the air's dispersion splits the colours.
@@ -153,9 +153,7 @@ vec3 evalNightSkyStars(vec3 viewDirYUp, AtmosphereArgs args) {
   const uint begin = NightSkyStarCells[cell];
   const uint end = NightSkyStarCells[cell + 1u];
 
-  // The footprint: half a pixel, at least ~1 arcmin of seeing, and never wider than the cell margin
-  // the catalogue was binned with (0.35 deg = 3.5 sigma at 1.75 mrad).
-  const float sigma = clamp(0.5f * args.skyPixelAngle, 2.9e-4f, 1.75e-3f);
+  const float sigma = args.starSigma;
   const float invTwoSigma2 = 1.0f / (2.0f * sigma * sigma);
   const float sigmaWing = min(4.0f * sigma, 1.75e-3f);
   const float invTwoSigmaWing2 = 1.0f / (2.0f * sigmaWing * sigmaWing);

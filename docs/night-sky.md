@@ -89,6 +89,8 @@ of the disk's illuminance (sunlit part plus earthshine for a moon). It is spread
 | `rtx.atmosphere.latitudeDegrees`, `northOffsetDegrees` | | where the celestial pole is |
 | `rtx.atmosphere.nightSkyStars` | true | stars and Milky Way |
 | `rtx.atmosphere.starScintillation` | 1 | turbulence relative to a typical night |
+| `rtx.atmosphere.starScintillationSpeed` | 1 | how fast the stars twinkle, relative to a real night |
+| `rtx.atmosphere.starSize` | 0 | a star's width in pixels of the upscaler's output; 0 fits it to the render resolution |
 | `rtx.atmosphere.nightGainStops` | 0 | all natural night light, in stops (DESIGN.md, "Night gain") |
 | `rtx.atmosphere.starGainStops` | 0 | the stars and Milky Way and their light, in stops on top of Night Gain |
 | `rtx.atmosphere.moonlightGainStops` | 0 | the moons' light, discs and the sky they light, in stops on top of Night Gain |
