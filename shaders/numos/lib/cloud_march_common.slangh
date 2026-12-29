@@ -1011,6 +1011,15 @@ CloudShadeContext cloudShadeContextBeginRay(CloudShadeContext ctx, vec3 viewDirY
 // tMinClamp / tMaxClamp clamp the marched segment to camera distances [tMinClamp, tMaxClamp]
 // (0 disables the respective clamp). The screen pass clamps at the primary surface; the dome LUT
 // passes 0/0.
+// The glow of a large fire on the ground (a volcano, a burning city) in the clouds over it. It keeps its
+// distance from the camera, so it always lies in the same direction, as a far landmark does. Cloud passes the
+// light on almost without loss, so its whole depth glows; the cloud in front of a sample dims it through
+// viewTransmittance, and only cloud material glows.
+vec3 evalCloudFire(vec3 samplePos, AtmosphereArgs args) {
+  const vec2 d = samplePos.xz - args.cameraWorldPosYUpKm.xz - vec2(args.cloudFireOffsetX, args.cloudFireOffsetZ);
+  return args.cloudFireColor * exp2(-2.0f * dot(d, d) / (args.cloudFireSizeKm * args.cloudFireSizeKm));
+}
+
 #if CLOUD_MARCH_LIGHTNING
 // In-cloud lightning flash glow. The flash is a source of luminous intensity I
 // (args.lightningFlashIntensity: illuminance x km^2, pre-exposed) inside the deck. Cloud absorbs
@@ -1295,6 +1304,9 @@ bool integrateCloudSample(float tSampleKm,
 
   // Composite: cloudColor multiplies all surface-scatter terms.
   vec3 sampleColor = args.cloudColor * surfaceLight;
+  if (args.cloudFireSizeKm > 0.0f) {
+    sampleColor += evalCloudFire(samplePos, args);
+  }
 
 #if CLOUD_MARCH_LIGHTNING
   // Lightning flash glow: screen pass only, and inert unless a strike envelope is live this frame.

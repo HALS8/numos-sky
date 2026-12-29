@@ -497,6 +497,14 @@ struct AtmosphereArgs {
   vec3  sunGlowColor;                // the glow a sixth of the way out from the disc
   float sunRays;                     // strength of the rays in the glow; 0 = none
 
+  // A fire under the clouds (cloud_march_common.slangh, evalCloudFire).
+  vec3  cloudFireColor;              // radiance of the clouds straight above it, x radianceScale; 0 = none
+  float cloudFireSizeKm;             // how far from it the glow has fallen to a quarter
+  float cloudFireOffsetX;            // its place from the camera, Y-up km
+  float cloudFireOffsetZ;
+  float padCloudFire0;
+  float padCloudFire1;
+
 };
 
 NUMOS_SHARED_END

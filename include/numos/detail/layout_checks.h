@@ -16,7 +16,7 @@
 
 namespace numos::detail {
 
-// AtmosphereArgs: 260 members, 1788 bytes in the shader layout
+// AtmosphereArgs: 266 members, 1820 bytes in the shader layout
 static_assert(offsetof(AtmosphereArgs, sunDirection) == 0, "AtmosphereArgs::sunDirection offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, planetRadius) == 12, "AtmosphereArgs::planetRadius offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, sunIlluminance) == 16, "AtmosphereArgs::sunIlluminance offset differs from the shader");
@@ -277,7 +277,13 @@ static_assert(offsetof(AtmosphereArgs, sunDiscColor) == 1756, "AtmosphereArgs::s
 static_assert(offsetof(AtmosphereArgs, sunGlowRadius) == 1768, "AtmosphereArgs::sunGlowRadius offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, sunGlowColor) == 1772, "AtmosphereArgs::sunGlowColor offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, sunRays) == 1784, "AtmosphereArgs::sunRays offset differs from the shader");
-static_assert(sizeof(AtmosphereArgs) >= 1788, "AtmosphereArgs is smaller than the shader layout");
+static_assert(offsetof(AtmosphereArgs, cloudFireColor) == 1788, "AtmosphereArgs::cloudFireColor offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, cloudFireSizeKm) == 1800, "AtmosphereArgs::cloudFireSizeKm offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, cloudFireOffsetX) == 1804, "AtmosphereArgs::cloudFireOffsetX offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, cloudFireOffsetZ) == 1808, "AtmosphereArgs::cloudFireOffsetZ offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, padCloudFire0) == 1812, "AtmosphereArgs::padCloudFire0 offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, padCloudFire1) == 1816, "AtmosphereArgs::padCloudFire1 offset differs from the shader");
+static_assert(sizeof(AtmosphereArgs) >= 1820, "AtmosphereArgs is smaller than the shader layout");
 
 // MoonParams: 12 members, 96 bytes in the shader layout
 static_assert(offsetof(MoonParams, direction) == 0, "MoonParams::direction offset differs from the shader");

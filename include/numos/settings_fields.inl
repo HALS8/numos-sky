@@ -25,6 +25,14 @@ NUMOS_SETTING(float, sunGlowSize, 40.0f, "rtx.atmosphere.sunGlowSize", 0.0f, 90.
   "The angular diameter of the painted glow around the sun, in degrees.")
 NUMOS_SETTING(float, sunRays, 0.0f, "rtx.atmosphere.sunRays", 0.0f, 10.0f, 0,
   "The strength of rays that spread through the painted glow around the sun. 0 (default) turns them off.")
+NUMOS_SETTING(Vector3, cloudFireColor, Vector3(0.0f, 0.0f, 0.0f), "rtx.atmosphere.cloudFireColor", 0.0f, NUMOS_NO_MAX, 0,
+  "The radiance that a large fire far away, such as a volcano, gives the clouds straight above it. It lights only the clouds, not the ground. 0, 0, 0 (default) turns it off.")
+NUMOS_SETTING(float, cloudFireRotation, 0.0f, "rtx.atmosphere.cloudFireRotation", 0.0f, 360.0f, 0,
+  "The direction in which the fire under the clouds lies, in degrees, measured as Sun Rotation is.")
+NUMOS_SETTING(float, cloudFireDistanceKm, 12.0f, "rtx.atmosphere.cloudFireDistanceKm", 0.0f, 100.0f, 0,
+  "How far away the fire under the clouds is, in kilometers. It stays that far from the camera wherever you go.")
+NUMOS_SETTING(float, cloudFireSizeKm, 6.0f, "rtx.atmosphere.cloudFireSizeKm", 0.1f, 50.0f, 0,
+  "The distance from the fire, in kilometers, at which its glow in the clouds has fallen to a quarter.")
 NUMOS_SETTING(bool, aerialPerspective, true, "rtx.atmosphere.aerialPerspective", NUMOS_NO_MIN, NUMOS_NO_MAX, 0,
   "Draws the air between the camera and every surface: haze, fog, sun shafts and the glow around lamps. Near the camera it uses a scene-shadowed froxel grid, and beyond that an unshadowed far-field table. This is the strongest distance cue in an outdoor scene. With fog and local lights on, it can replace the renderer's own volumetric fog.")
 NUMOS_SETTING(float, aerialPerspectiveScale, 0.0f, "rtx.atmosphere.aerialPerspectiveScale", NUMOS_NO_MIN, NUMOS_NO_MAX, NUMOS_SETTING_NO_SAVE,

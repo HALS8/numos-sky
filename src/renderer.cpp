@@ -160,6 +160,11 @@ namespace {
     args.sunGlowColor                = vec3(0.0f, 0.0f, 0.0f);
     args.sunGlowRadius               = 0.0f;
     args.sunRays                     = 0.0f;
+    // The fire under the clouds is added in the view march.
+    args.cloudFireColor              = vec3(0.0f, 0.0f, 0.0f);
+    args.cloudFireSizeKm             = 0.0f;
+    args.cloudFireOffsetX            = 0.0f;
+    args.cloudFireOffsetZ            = 0.0f;
     // The debug view words sit outside the aerial perspective block; two move with the pre-exposure.
     args.apDebugNitsPerUnit          = 0.0f;
     args.apDebugView                 = 0u;
@@ -1039,6 +1044,13 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   args.sunGlowRadius = m_settings.sunGlowSize * kDegreesToRadians * 0.5f;
   args.sunRays = m_settings.sunRays;
 
+  const Vector3& fire = m_settings.cloudFireColor;
+  args.cloudFireColor = fire;
+  args.cloudFireSizeKm = fire.x > 0.0f || fire.y > 0.0f || fire.z > 0.0f ? m_settings.cloudFireSizeKm : 0.0f;
+  const float fireRotation = m_settings.cloudFireRotation * kDegreesToRadians;
+  args.cloudFireOffsetX = std::sin(fireRotation) * m_settings.cloudFireDistanceKm;
+  args.cloudFireOffsetZ = std::cos(fireRotation) * m_settings.cloudFireDistanceKm;
+
   float ozoneDensity = m_settings.ozoneDensity;
   args.ozoneAbsorption = m_settings.ozoneAbsorption * ozoneDensity;
 
@@ -1612,6 +1624,7 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   args.sunIlluminance = args.sunIlluminance * m_radianceScale;
   args.sunDiscColor = args.sunDiscColor * m_radianceScale;
   args.sunGlowColor = args.sunGlowColor * m_radianceScale;
+  args.cloudFireColor = args.cloudFireColor * m_radianceScale;
   args.nightSkyIlluminance = args.nightSkyIlluminance * m_radianceScale;
   for (uint32_t i = 0; i < MAX_MOONS; ++i) {
     args.moons[i].illuminance = args.moons[i].illuminance * (m_radianceScale * gains.moonlight);
