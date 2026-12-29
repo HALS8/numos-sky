@@ -348,7 +348,10 @@ vec3 evalSkyRadiance(
         radiance += disks;
       }
 #ifdef NIGHT_SKY_AVAILABLE
-      if ((args.nightSkyFlags & 11u) == 11u) {
+      // Stars as points only where the ray shows the sky itself. A gather keeps the sky-view LUT's blurred
+      // starlight, which has the same mean: a point star is a rare, very bright hit there, seen as a flash.
+      const bool showsPointStars = isPrimaryRay || skyDisks == NUMOS_SKY_DISKS_ALL;
+      if (showsPointStars && (args.nightSkyFlags & 11u) == 11u) {
         radiance += viewTransmittance * evalNightSkyBeyondAir(viewDirYUp, args, AtmosphereSkyViewSampler)
                   * starThroughMoons;
       }
