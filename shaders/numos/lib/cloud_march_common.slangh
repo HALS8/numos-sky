@@ -1011,13 +1011,22 @@ CloudShadeContext cloudShadeContextBeginRay(CloudShadeContext ctx, vec3 viewDirY
 // tMinClamp / tMaxClamp clamp the marched segment to camera distances [tMinClamp, tMaxClamp]
 // (0 disables the respective clamp). The screen pass clamps at the primary surface; the dome LUT
 // passes 0/0.
-// The glow of a large fire on the ground (a volcano, a burning city) in the clouds over it. It keeps its
-// distance from the camera, so it always lies in the same direction, as a far landmark does. Cloud passes the
-// light on almost without loss, so its whole depth glows; the cloud in front of a sample dims it through
-// viewTransmittance, and only cloud material glows.
-vec3 evalCloudFire(vec3 samplePos, AtmosphereArgs args) {
-  const vec2 d = samplePos.xz - args.cameraWorldPosYUpKm.xz - vec2(args.cloudFireOffsetX, args.cloudFireOffsetZ);
-  return args.cloudFireColor * exp2(-2.0f * dot(d, d) / (args.cloudFireSizeKm * args.cloudFireSizeKm));
+// The glow of strong lights on the ground (a volcano, a burning city, a searchlight) in the clouds over them,
+// round or drawn out along a beam. A light keeps the place from the camera its settings give it, as a far
+// landmark does. Cloud passes the light on almost without loss, so its whole depth glows; the cloud in front
+// of a sample dims it through viewTransmittance, and only cloud material glows.
+vec3 evalCloudLights(vec3 samplePos, AtmosphereArgs args) {
+  const vec2 fromCamera = samplePos.xz - args.cameraWorldPosYUpKm.xz;
+  vec3 glow = vec3(0.0f);
+  for (uint i = 0u; i < args.cloudLightCount; ++i) {
+    const CloudLight light = args.cloudLights[i];
+    const vec2 fromLight = fromCamera - light.offsetKm;
+    const float along = clamp(dot(fromLight, light.beamDirection), 0.0f, light.beamLengthKm);
+    const vec2 d = fromLight - along * light.beamDirection;
+    const float beamFade = light.beamLengthKm > 0.0f ? 1.0f - along / light.beamLengthKm : 1.0f;
+    glow += light.color * (beamFade * exp2(-2.0f * dot(d, d) / (light.sizeKm * light.sizeKm)));
+  }
+  return glow;
 }
 
 #if CLOUD_MARCH_LIGHTNING
@@ -1304,8 +1313,8 @@ bool integrateCloudSample(float tSampleKm,
 
   // Composite: cloudColor multiplies all surface-scatter terms.
   vec3 sampleColor = args.cloudColor * surfaceLight;
-  if (args.cloudFireSizeKm > 0.0f) {
-    sampleColor += evalCloudFire(samplePos, args);
+  if (args.cloudLightCount > 0u) {
+    sampleColor += evalCloudLights(samplePos, args);
   }
 
 #if CLOUD_MARCH_LIGHTNING

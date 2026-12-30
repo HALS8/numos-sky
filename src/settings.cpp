@@ -36,6 +36,13 @@ std::vector<SettingInfo> buildInfos() {
     infos.push_back({ prefix + key, settingTypeOf<type>(), float(mn), float(mx), flags, desc, base + offsetof(MoonSettings, name) });
 #include "numos/settings_fields.inl"
   }
+  for (uint32_t l = 0; l < kMaxCloudLights; ++l) {
+    const std::string prefix = "rtx.atmosphere.cloudLight" + std::to_string(l) + ".";
+    const size_t base = offsetof(Settings, cloudLights) + l * sizeof(CloudLightSettings);
+#define NUMOS_CLOUD_LIGHT_SETTING(type, name, def, key, mn, mx, flags, desc) \
+    infos.push_back({ prefix + key, settingTypeOf<type>(), float(mn), float(mx), flags, desc, base + offsetof(CloudLightSettings, name) });
+#include "numos/settings_fields.inl"
+  }
   return infos;
 }
 

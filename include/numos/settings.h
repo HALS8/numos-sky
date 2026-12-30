@@ -21,9 +21,15 @@ constexpr uint32_t NUMOS_SETTING_NO_SAVE = 1u << 0;
 constexpr uint32_t NUMOS_SETTING_NO_SEED = 1u << 1;
 
 constexpr uint32_t kMaxMoons = 4;
+constexpr uint32_t kMaxCloudLights = 4;
 
 struct MoonSettings {
 #define NUMOS_MOON_SETTING(type, name, def, key, mn, mx, flags, desc) type name = def;
+#include "numos/settings_fields.inl"
+};
+
+struct CloudLightSettings {
+#define NUMOS_CLOUD_LIGHT_SETTING(type, name, def, key, mn, mx, flags, desc) type name = def;
 #include "numos/settings_fields.inl"
 };
 
@@ -32,6 +38,7 @@ struct Settings {
 #define NUMOS_SETTING(type, name, def, key, mn, mx, flags, desc) type name = def;
 #include "numos/settings_fields.inl"
   MoonSettings moons[kMaxMoons];
+  CloudLightSettings cloudLights[kMaxCloudLights];
 };
 
 enum class SettingType : uint8_t { Bool, Int, Uint, Float, Vec3 };
@@ -52,7 +59,8 @@ inline bool isDeprecated(const SettingInfo& info) { return (info.flags & NUMOS_S
 // Every function here works on caller-owned values and immutable tables: thread-safe for distinct
 // Settings objects. Messages go through the log callback (log.h).
 
-// All settings, the four moons expanded. Stable order: scalars as listed, then moon0..moon3.
+// All settings, the four moons and the lights under the clouds expanded. Stable order: scalars as listed,
+// then moon0..moon3, then cloudLight0..cloudLight3.
 const std::vector<SettingInfo>& settingInfos();
 // nullptr when the key is unknown.
 const SettingInfo* findSetting(std::string_view key);

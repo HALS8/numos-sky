@@ -13,6 +13,21 @@ NUMOS_SHARED_BEGIN
 // Most moons the sky can draw. The moon loops unroll over it, and every moon costs six constant rows.
 #define MAX_MOONS 4u
 
+// Most lights on the ground that can shine up into the clouds.
+#define MAX_CLOUD_LIGHTS 4u
+
+// A strong light on the ground under the clouds (rtx.atmosphere.cloudLight<N>). Three 16-byte rows.
+struct CloudLight {
+  vec3  color;             // radiance of the clouds straight above it, x radianceScale
+  float sizeKm;            // how far from it, or from its beam, the glow has fallen to a quarter
+  vec2  offsetKm;          // its place from the camera, Y-up XZ plane
+  vec2  beamDirection;     // unit, same plane
+  float beamLengthKm;      // 0 = a round glow
+  float pad0;
+  float pad1;
+  float pad2;
+};
+
 // A moon: Earth's real Moon (rtx.atmosphere.realMoonEnabled) and/or game moons, packed from index 0;
 // the host computes everything from the sun-moon geometry. Six 16-byte rows.
 struct MoonParams {
@@ -497,13 +512,13 @@ struct AtmosphereArgs {
   vec3  sunGlowColor;                // the glow a sixth of the way out from the disc
   float sunRays;                     // strength of the rays in the glow; 0 = none
 
-  // A fire under the clouds (cloud_march_common.slangh, evalCloudFire).
-  vec3  cloudFireColor;              // radiance of the clouds straight above it, x radianceScale; 0 = none
-  float cloudFireSizeKm;             // how far from it the glow has fallen to a quarter
-  float cloudFireOffsetX;            // its place from the camera, Y-up km
-  float cloudFireOffsetZ;
-  float padCloudFire0;
-  float padCloudFire1;
+  // Strong lights on the ground under the clouds (cloud_march_common.slangh, evalCloudLights): the first
+  // cloudLightCount are lit.
+  CloudLight cloudLights[MAX_CLOUD_LIGHTS];
+  uint  cloudLightCount;
+  float padCloudLight0;
+  float padCloudLight1;
+  float padCloudLight2;
 
 };
 

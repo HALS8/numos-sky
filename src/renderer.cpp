@@ -160,11 +160,9 @@ namespace {
     args.sunGlowColor                = vec3(0.0f, 0.0f, 0.0f);
     args.sunGlowRadius               = 0.0f;
     args.sunRays                     = 0.0f;
-    // The fire under the clouds is added in the view march.
-    args.cloudFireColor              = vec3(0.0f, 0.0f, 0.0f);
-    args.cloudFireSizeKm             = 0.0f;
-    args.cloudFireOffsetX            = 0.0f;
-    args.cloudFireOffsetZ            = 0.0f;
+    // The lights under the clouds are added in the view march.
+    std::fill(std::begin(args.cloudLights), std::end(args.cloudLights), CloudLight{});
+    args.cloudLightCount             = 0u;
     // The debug view words sit outside the aerial perspective block; two move with the pre-exposure.
     args.apDebugNitsPerUnit          = 0.0f;
     args.apDebugView                 = 0u;
@@ -1044,12 +1042,20 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   args.sunGlowRadius = m_settings.sunGlowSize * kDegreesToRadians * 0.5f;
   args.sunRays = m_settings.sunRays;
 
-  const Vector3& fire = m_settings.cloudFireColor;
-  args.cloudFireColor = fire;
-  args.cloudFireSizeKm = fire.x > 0.0f || fire.y > 0.0f || fire.z > 0.0f ? m_settings.cloudFireSizeKm : 0.0f;
-  const float fireRotation = m_settings.cloudFireRotation * kDegreesToRadians;
-  args.cloudFireOffsetX = std::sin(fireRotation) * m_settings.cloudFireDistanceKm;
-  args.cloudFireOffsetZ = std::cos(fireRotation) * m_settings.cloudFireDistanceKm;
+  args.cloudLightCount = 0u;
+  for (const CloudLightSettings& light : m_settings.cloudLights) {
+    if (light.color.x <= 0.0f && light.color.y <= 0.0f && light.color.z <= 0.0f) {
+      continue;
+    }
+    const float rotation = light.rotation * kDegreesToRadians;
+    const float beamRotation = light.beamRotation * kDegreesToRadians;
+    CloudLight& out = args.cloudLights[args.cloudLightCount++];
+    out.color = light.color;
+    out.sizeKm = light.sizeKm;
+    out.offsetKm = vec2(std::sin(rotation) * light.distanceKm, std::cos(rotation) * light.distanceKm);
+    out.beamDirection = vec2(std::sin(beamRotation), std::cos(beamRotation));
+    out.beamLengthKm = light.beamLengthKm;
+  }
 
   float ozoneDensity = m_settings.ozoneDensity;
   args.ozoneAbsorption = m_settings.ozoneAbsorption * ozoneDensity;
@@ -1624,7 +1630,9 @@ AtmosphereArgs Renderer::Impl::getAtmosphereArgs() const {
   args.sunIlluminance = args.sunIlluminance * m_radianceScale;
   args.sunDiscColor = args.sunDiscColor * m_radianceScale;
   args.sunGlowColor = args.sunGlowColor * m_radianceScale;
-  args.cloudFireColor = args.cloudFireColor * m_radianceScale;
+  for (CloudLight& light : args.cloudLights) {
+    light.color = light.color * m_radianceScale;
+  }
   args.nightSkyIlluminance = args.nightSkyIlluminance * m_radianceScale;
   for (uint32_t i = 0; i < MAX_MOONS; ++i) {
     args.moons[i].illuminance = args.moons[i].illuminance * (m_radianceScale * gains.moonlight);

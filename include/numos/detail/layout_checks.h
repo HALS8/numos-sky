@@ -16,7 +16,7 @@
 
 namespace numos::detail {
 
-// AtmosphereArgs: 266 members, 1820 bytes in the shader layout
+// AtmosphereArgs: 265 members, 1996 bytes in the shader layout
 static_assert(offsetof(AtmosphereArgs, sunDirection) == 0, "AtmosphereArgs::sunDirection offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, planetRadius) == 12, "AtmosphereArgs::planetRadius offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, sunIlluminance) == 16, "AtmosphereArgs::sunIlluminance offset differs from the shader");
@@ -277,13 +277,12 @@ static_assert(offsetof(AtmosphereArgs, sunDiscColor) == 1756, "AtmosphereArgs::s
 static_assert(offsetof(AtmosphereArgs, sunGlowRadius) == 1768, "AtmosphereArgs::sunGlowRadius offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, sunGlowColor) == 1772, "AtmosphereArgs::sunGlowColor offset differs from the shader");
 static_assert(offsetof(AtmosphereArgs, sunRays) == 1784, "AtmosphereArgs::sunRays offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, cloudFireColor) == 1788, "AtmosphereArgs::cloudFireColor offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, cloudFireSizeKm) == 1800, "AtmosphereArgs::cloudFireSizeKm offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, cloudFireOffsetX) == 1804, "AtmosphereArgs::cloudFireOffsetX offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, cloudFireOffsetZ) == 1808, "AtmosphereArgs::cloudFireOffsetZ offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, padCloudFire0) == 1812, "AtmosphereArgs::padCloudFire0 offset differs from the shader");
-static_assert(offsetof(AtmosphereArgs, padCloudFire1) == 1816, "AtmosphereArgs::padCloudFire1 offset differs from the shader");
-static_assert(sizeof(AtmosphereArgs) >= 1820, "AtmosphereArgs is smaller than the shader layout");
+static_assert(offsetof(AtmosphereArgs, cloudLights) == 1788, "AtmosphereArgs::cloudLights offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, cloudLightCount) == 1980, "AtmosphereArgs::cloudLightCount offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, padCloudLight0) == 1984, "AtmosphereArgs::padCloudLight0 offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, padCloudLight1) == 1988, "AtmosphereArgs::padCloudLight1 offset differs from the shader");
+static_assert(offsetof(AtmosphereArgs, padCloudLight2) == 1992, "AtmosphereArgs::padCloudLight2 offset differs from the shader");
+static_assert(sizeof(AtmosphereArgs) >= 1996, "AtmosphereArgs is smaller than the shader layout");
 
 // MoonParams: 12 members, 96 bytes in the shader layout
 static_assert(offsetof(MoonParams, direction) == 0, "MoonParams::direction offset differs from the shader");
@@ -299,6 +298,17 @@ static_assert(offsetof(MoonParams, textureLayer) == 76, "MoonParams::textureLaye
 static_assert(offsetof(MoonParams, sunlightDirection) == 80, "MoonParams::sunlightDirection offset differs from the shader");
 static_assert(offsetof(MoonParams, discGain) == 92, "MoonParams::discGain offset differs from the shader");
 static_assert(sizeof(MoonParams) >= 96, "MoonParams is smaller than the shader layout");
+
+// CloudLight: 8 members, 48 bytes in the shader layout
+static_assert(offsetof(CloudLight, color) == 0, "CloudLight::color offset differs from the shader");
+static_assert(offsetof(CloudLight, sizeKm) == 12, "CloudLight::sizeKm offset differs from the shader");
+static_assert(offsetof(CloudLight, offsetKm) == 16, "CloudLight::offsetKm offset differs from the shader");
+static_assert(offsetof(CloudLight, beamDirection) == 24, "CloudLight::beamDirection offset differs from the shader");
+static_assert(offsetof(CloudLight, beamLengthKm) == 32, "CloudLight::beamLengthKm offset differs from the shader");
+static_assert(offsetof(CloudLight, pad0) == 36, "CloudLight::pad0 offset differs from the shader");
+static_assert(offsetof(CloudLight, pad1) == 40, "CloudLight::pad1 offset differs from the shader");
+static_assert(offsetof(CloudLight, pad2) == 44, "CloudLight::pad2 offset differs from the shader");
+static_assert(sizeof(CloudLight) >= 48, "CloudLight is smaller than the shader layout");
 
 // Camera: 24 members, 1360 bytes in the shader layout
 static_assert(offsetof(Camera, worldToView) == 0, "Camera::worldToView offset differs from the shader");
